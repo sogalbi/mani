@@ -40,3 +40,10 @@
 - 아주 큰 사진은 긴 변 4096px로 줄여서 저장해요(폰 브라우저 한도). JPEG 품질 95%.
 
 홈 화면에 앱으로 설치: 위 주소를 열고 안드로이드 Chrome은 메뉴(⋮) → **홈 화면에 추가**(또는 **앱 설치**), 아이폰 Safari는 공유 버튼 → **홈 화면에 추가**.
+
+---
+
+# 내정보지킴 (`privacy-recovery/`)
+
+국내 개인정보 유출 사건의 공개 자료와 공식 피해 확인·구제 경로를 검수 후 안내하는 웹 서비스(개발 중). Next.js + Supabase.
+설계 문서와 실행 방법은 `privacy-recovery/README.md`, 진행 상황은 `privacy-recovery/CURRENT_STATUS.md`.
