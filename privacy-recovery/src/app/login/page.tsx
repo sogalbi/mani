@@ -20,7 +20,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
     <>
       <h1 className="text-2xl font-bold">로그인</h1>
       <p className="mt-2 text-[15px] leading-7 text-zinc-700">
-        비밀번호 없이 이메일 인증으로 로그인합니다. 사건 조회에는 로그인이 필요하지 않습니다.
+        검수 관리자용 로그인입니다. 비밀번호 없이 이메일 인증으로 로그인합니다. 사건 조회에는 로그인이 필요하지
+        않습니다.
       </p>
       <Suspense fallback={null}>
         <LoginBody searchParams={searchParams} />

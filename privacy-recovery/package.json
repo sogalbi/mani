@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "test": "node --test \"src/**/*.test.ts\" \"config/**/*.test.ts\"",
     "test:contract": "python3 tests/validate.py && python3 scripts/load_seed.py --dry-run",
     "test:db": "python3 -m pytest tests/db",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:contract && npm run build"

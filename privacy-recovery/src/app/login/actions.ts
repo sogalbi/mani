@@ -8,6 +8,9 @@ import { createServerSupabase } from "@/lib/supabase/server";
 
 export type LoginState = { step: "email" | "code"; email: string; next: string; message: string | null };
 
+// Supabase Auth error codes for "no such user and sign-ups are off".
+const NO_ACCOUNT_CODES = new Set(["otp_disabled", "signup_disabled", "user_not_found"]);
+
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 // Passwordless sign-in: Supabase emails a one-time code and a sign-in link.
@@ -30,17 +33,25 @@ async function sendCode(formData: FormData): Promise<LoginState> {
   const supabase = await createServerSupabase();
   if (!supabase) return { step: "email", email, next, message: "데이터베이스가 연결되지 않았습니다." };
 
+  // Only accounts created in the Supabase dashboard can sign in: nothing on
+  // the public site needs an account yet (DEPLOY.md). The reply is the same
+  // whether or not the address has an account, so it cannot be probed.
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
-      shouldCreateUser: true,
+      shouldCreateUser: false,
       emailRedirectTo: `${siteUrl()}/auth/confirm?next=${encodeURIComponent(next)}`,
     },
   });
-  if (error) {
+  if (error && !NO_ACCOUNT_CODES.has(error.code ?? "")) {
     return { step: "email", email, next, message: "인증 메일을 보내지 못했습니다. 잠시 후 다시 시도하세요." };
   }
-  return { step: "code", email, next, message: "메일로 받은 6자리 코드를 입력하거나, 메일의 로그인 링크를 누르세요." };
+  return {
+    step: "code",
+    email,
+    next,
+    message: "등록된 주소라면 인증 메일이 발송됩니다. 메일의 6자리 코드를 입력하거나 로그인 링크를 누르세요.",
+  };
 }
 
 async function verifyCode(prev: LoginState, formData: FormData): Promise<LoginState> {

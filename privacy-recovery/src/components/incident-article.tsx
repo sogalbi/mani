@@ -15,6 +15,7 @@ import {
   formatDateTime,
   label,
 } from "@/lib/labels";
+import { mailto, operatorInfo } from "@/lib/operator";
 import { safeExternalUrl } from "@/lib/safe-url";
 
 import { ExternalLink } from "./external-link";
@@ -64,6 +65,7 @@ export function IncidentArticle({ data, mode }: { data: IncidentData; mode: "pub
   const sourceIndex = new Map(data.sources.map((s, i) => [s.id, i + 1]));
   const scale = data.estimated_scale;
   const officialCheck = safeExternalUrl(data.official_check_url);
+  const correctionEmail = operatorInfo()?.email;
 
   return (
     <article>
@@ -220,7 +222,15 @@ export function IncidentArticle({ data, mode }: { data: IncidentData; mode: "pub
 
       <p className="mt-10 rounded bg-zinc-50 p-3 text-sm text-zinc-600">
         공개 자료를 검수해 정리한 정보입니다. 피해 여부 판정, 보상 약속, 법률 자문이 아니며, 법률 판단은 변호사에게 받으세요.
-        사실과 다른 내용은 정정을 요청할 수 있습니다.
+        사실과 다른 내용은{" "}
+        {correctionEmail ? (
+          <a href={mailto(correctionEmail, `[정정 요청] ${data.slug}`)} className="underline underline-offset-2">
+            정정을 요청
+          </a>
+        ) : (
+          "정정을 요청"
+        )}
+        할 수 있습니다.
       </p>
     </article>
   );

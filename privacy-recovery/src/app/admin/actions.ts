@@ -46,3 +46,26 @@ export async function rejectRevision(formData: FormData) {
   if (error) redirect(`/admin/revisions/${revisionId}?error=${errorCode(error)}`);
   redirect("/admin?done=rejected");
 }
+
+// Take a published incident off the public site (corrections, takedown
+// requests). The database checks admin + MFA and the expected revision, keeps
+// every revision, and logs the reason in review_events.
+export async function unpublishIncident(formData: FormData) {
+  const incidentId = uuidOrNull(formData.get("incident_id"));
+  const expected = uuidOrNull(formData.get("expected_current_revision_id"));
+  if (!incidentId || !expected) redirect("/admin?error=invalid");
+  const reason = note(formData.get("note"));
+  if (!reason) redirect("/admin?error=invalid");
+  const supabase = await createServerSupabase();
+  if (!supabase) redirect("/admin?error=config");
+
+  const { error } = await supabase.rpc("unpublish_incident", {
+    p_incident_id: incidentId,
+    p_expected_current_revision_id: expected,
+    p_reason: reason,
+  });
+  if (error) redirect(`/admin?error=${errorCode(error)}`);
+  // Every public incident page and the list are cached under this tag.
+  updateTag("incidents");
+  redirect("/admin?done=unpublished");
+}
