@@ -1,0 +1,5 @@
+# Python tooling: contract validation, seed loader, database tests.
+# Install: python -m pip install -r requirements-dev.txt
+jsonschema==4.26.0
+psycopg[binary]==3.2.13
+pytest==9.1.1
