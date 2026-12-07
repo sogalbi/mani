@@ -13,9 +13,11 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 // Passwordless sign-in: Supabase emails a one-time code and a sign-in link.
 // The email address and code are never logged.
 export async function login(prev: LoginState, formData: FormData): Promise<LoginState> {
+  // The previous state comes back from the browser: treat it as untrusted input.
+  const safePrev: LoginState = { ...prev, next: safeNextPath(prev?.next), email: String(prev?.email ?? "") };
   const intent = formData.get("intent");
-  if (intent === "restart") return { step: "email", email: "", next: prev.next, message: null };
-  if (intent === "verify" && prev.step === "code") return verifyCode(prev, formData);
+  if (intent === "restart") return { step: "email", email: "", next: safePrev.next, message: null };
+  if (intent === "verify" && safePrev.step === "code") return verifyCode(safePrev, formData);
   return sendCode(formData);
 }
 
@@ -52,7 +54,7 @@ async function verifyCode(prev: LoginState, formData: FormData): Promise<LoginSt
   if (error) {
     return { ...prev, step: "code", message: "코드가 맞지 않거나 만료되었습니다." };
   }
-  redirect(prev.next);
+  redirect(safeNextPath(prev.next));
 }
 
 export async function signOut() {
