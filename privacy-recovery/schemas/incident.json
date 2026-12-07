@@ -1,0 +1,447 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "parent_incident_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uuid"
+    },
+    "company_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "금융",
+        "통신",
+        "쇼핑",
+        "OTT",
+        "공공",
+        "생활",
+        "IT/플랫폼",
+        "기타"
+      ]
+    },
+    "incident_status": {
+      "type": "string",
+      "enum": [
+        "UNKNOWN",
+        "INVESTIGATING",
+        "CONFIRMED",
+        "CLOSED_NO_LEAK"
+      ]
+    },
+    "investigation_status": {
+      "type": "string",
+      "enum": [
+        "UNKNOWN",
+        "ONGOING",
+        "CLOSED"
+      ]
+    },
+    "remedy_status": {
+      "type": "string",
+      "enum": [
+        "UNKNOWN",
+        "ANNOUNCED",
+        "ONGOING",
+        "CLOSED"
+      ]
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "DRAFT",
+        "NEEDS_REVIEW",
+        "APPROVED",
+        "REJECTED"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurred_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "occurred_to": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "detected_on": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "first_reported_on": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "last_checked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "estimated_scale": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "PERSONS",
+            "RECORDS",
+            "ACCOUNTS",
+            "UNKNOWN"
+          ]
+        },
+        "approximate": {
+          "type": "boolean"
+        },
+        "as_of": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "required": [
+        "count",
+        "unit",
+        "approximate",
+        "as_of",
+        "source_ids"
+      ]
+    },
+    "leaked_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "certainty": {
+            "type": "string",
+            "enum": [
+              "REPORTED",
+              "CONFIRMED",
+              "DISPUTED"
+            ]
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "name",
+          "certainty",
+          "source_ids"
+        ]
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          },
+          "certainty": {
+            "type": "string",
+            "enum": [
+              "REPORTED",
+              "CONFIRMED",
+              "DISPUTED"
+            ]
+          }
+        },
+        "required": [
+          "field",
+          "value",
+          "source_ids",
+          "certainty"
+        ]
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publisher": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "GOV_NOTICE",
+              "COMPANY_NOTICE",
+              "NEWS_ARTICLE",
+              "LAW_FIRM"
+            ]
+          },
+          "published_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "publisher",
+          "title",
+          "url",
+          "kind",
+          "published_on",
+          "retrieved_at"
+        ]
+      },
+      "minItems": 1
+    },
+    "change_logs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1
+          },
+          "before": {},
+          "after": {},
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "field",
+          "before",
+          "after",
+          "reason",
+          "source_ids",
+          "changed_at"
+        ]
+      }
+    },
+    "legal_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "PUBLIC_MEDIATION",
+              "COMPANY_SUPPORT",
+              "JOINT_LITIGATION",
+              "LEGAL_INFORMATION"
+            ]
+          },
+          "organization": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN",
+              "ANNOUNCED",
+              "OPEN",
+              "CLOSED",
+              "IN_PROGRESS",
+              "RESOLVED",
+              "CANCELLED"
+            ]
+          },
+          "deadline": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "external_url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "type",
+          "organization",
+          "state",
+          "deadline",
+          "external_url",
+          "source_ids",
+          "checked_at"
+        ]
+      }
+    },
+    "official_check_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "is_published": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "id",
+    "parent_incident_id",
+    "company_name",
+    "slug",
+    "category",
+    "incident_status",
+    "investigation_status",
+    "remedy_status",
+    "review_status",
+    "revision",
+    "occurred_from",
+    "occurred_to",
+    "detected_on",
+    "first_reported_on",
+    "last_checked_at",
+    "estimated_scale",
+    "leaked_items",
+    "claims",
+    "sources",
+    "change_logs",
+    "legal_actions",
+    "official_check_url",
+    "is_published"
+  ],
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PrivacyIncidentRevision",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "is_published": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "review_status": {
+            "const": "APPROVED"
+          }
+        }
+      }
+    }
+  ]
+}

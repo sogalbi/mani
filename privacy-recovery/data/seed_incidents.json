@@ -1,0 +1,364 @@
+[
+  {
+    "id": "4d24d428-3800-5318-b4fd-595c9d19332a",
+    "parent_incident_id": null,
+    "company_name": "한국전력",
+    "slug": "kepco-2026-11",
+    "category": "공공",
+    "incident_status": "CONFIRMED",
+    "investigation_status": "ONGOING",
+    "remedy_status": "UNKNOWN",
+    "review_status": "NEEDS_REVIEW",
+    "revision": 1,
+    "occurred_from": null,
+    "occurred_to": null,
+    "detected_on": null,
+    "first_reported_on": "2026-11-22",
+    "last_checked_at": "2026-12-07T14:13:00+09:00",
+    "estimated_scale": {
+      "count": null,
+      "unit": "UNKNOWN",
+      "approximate": false,
+      "as_of": null,
+      "source_ids": []
+    },
+    "leaked_items": [],
+    "claims": [
+      {
+        "field": "scope",
+        "value": "한전ON 및 전자조달시스템 이용자 정보 유출 신고와 기관 조사 착수",
+        "certainty": "CONFIRMED",
+        "source_ids": [
+          "19e7d95b-abf6-5e43-8649-69c54545aa63"
+        ]
+      },
+      {
+        "field": "reported_scale",
+        "value": "약 152만 명 보도, 중복 및 세부 규모 공식 검수 필요",
+        "certainty": "REPORTED",
+        "source_ids": [
+          "bcf34df1-0091-58fa-aa2a-6ed0a00be36c"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "bcf34df1-0091-58fa-aa2a-6ed0a00be36c",
+        "publisher": "연합뉴스",
+        "title": "한전 유출 보도",
+        "url": "https://www.yna.co.kr/view/AKR20261122042851003?input=1195m",
+        "kind": "NEWS_ARTICLE",
+        "published_on": "2026-11-22",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      },
+      {
+        "id": "19e7d95b-abf6-5e43-8649-69c54545aa63",
+        "publisher": "개인정보보호위원회",
+        "title": "한전 개인정보 유출사고 조사 착수",
+        "url": "https://m.korea.kr/briefing/pressReleaseView.do?gubun=pressRelease&newsId=156790396&pageIndex=1&repCode=",
+        "kind": "GOV_NOTICE",
+        "published_on": "2026-11-23",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      }
+    ],
+    "change_logs": [],
+    "legal_actions": [],
+    "official_check_url": null,
+    "is_published": false
+  },
+  {
+    "id": "83ed67d0-6163-59b1-aa5b-d262fa9f8be7",
+    "parent_incident_id": null,
+    "company_name": "삼성증권",
+    "slug": "samsung-securities-2026-11",
+    "category": "금융",
+    "incident_status": "UNKNOWN",
+    "investigation_status": "UNKNOWN",
+    "remedy_status": "UNKNOWN",
+    "review_status": "NEEDS_REVIEW",
+    "revision": 1,
+    "occurred_from": null,
+    "occurred_to": null,
+    "detected_on": "2026-11-21",
+    "first_reported_on": "2026-11-23",
+    "last_checked_at": "2026-12-07T14:13:00+09:00",
+    "estimated_scale": {
+      "count": null,
+      "unit": "UNKNOWN",
+      "approximate": false,
+      "as_of": null,
+      "source_ids": []
+    },
+    "leaked_items": [],
+    "claims": [
+      {
+        "field": "reported_scale",
+        "value": "12월 4일 보도에서 약 1만2천 명과 13,895명이 서로 다름. 공식 공지 재확인 필요",
+        "certainty": "DISPUTED",
+        "source_ids": [
+          "ede63d9d-0c44-5bb9-b89d-df40273139ca"
+        ]
+      },
+      {
+        "field": "reported_support",
+        "value": "피해 고객 대상 지원책 발표 보도. 대상·조건은 공식 공지 확인 필요",
+        "certainty": "REPORTED",
+        "source_ids": [
+          "28d5ca12-c775-5574-929b-06b6bb62dbe9"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "0bbbd73c-52df-5a9f-9b15-193d8791d308",
+        "publisher": "연합뉴스",
+        "title": "초기 유출 보도",
+        "url": "https://www.yna.co.kr/view/AKR20261123060751008",
+        "kind": "NEWS_ARTICLE",
+        "published_on": "2026-11-23",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      },
+      {
+        "id": "28d5ca12-c775-5574-929b-06b6bb62dbe9",
+        "publisher": "연합뉴스",
+        "title": "유출 고객 지원 보도",
+        "url": "https://www.yna.co.kr/view/AKR20261204121900008?input=1195m",
+        "kind": "NEWS_ARTICLE",
+        "published_on": "2026-12-04",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      },
+      {
+        "id": "ede63d9d-0c44-5bb9-b89d-df40273139ca",
+        "publisher": "메트로신문",
+        "title": "유출 규모 추가 보도",
+        "url": "https://api.emetro.co.kr/article/20261204500088",
+        "kind": "NEWS_ARTICLE",
+        "published_on": "2026-12-04",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      }
+    ],
+    "change_logs": [],
+    "legal_actions": [],
+    "official_check_url": null,
+    "is_published": false
+  },
+  {
+    "id": "969d3eeb-249d-50b1-9f86-9c8d06803153",
+    "parent_incident_id": null,
+    "company_name": "한국투자저축은행",
+    "slug": "korea-investment-savings-2026-11",
+    "category": "금융",
+    "incident_status": "UNKNOWN",
+    "investigation_status": "UNKNOWN",
+    "remedy_status": "UNKNOWN",
+    "review_status": "NEEDS_REVIEW",
+    "revision": 1,
+    "occurred_from": null,
+    "occurred_to": null,
+    "detected_on": null,
+    "first_reported_on": "2026-11-25",
+    "last_checked_at": "2026-12-07T14:13:00+09:00",
+    "estimated_scale": {
+      "count": null,
+      "unit": "UNKNOWN",
+      "approximate": false,
+      "as_of": null,
+      "source_ids": []
+    },
+    "leaked_items": [],
+    "claims": [
+      {
+        "field": "reported_scale",
+        "value": "86,433명과 86,611명 보도 수치 상이. 공식 원문 및 집계 범위 확인 필요",
+        "certainty": "DISPUTED",
+        "source_ids": [
+          "657166ad-8cc6-5e67-b0ca-54344158fdcf"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "a4cfdc1c-c131-54ca-b322-0664b713448f",
+        "publisher": "연합뉴스",
+        "title": "유출 규모 보도",
+        "url": "https://www.yna.co.kr/view/AKR20261125165600002?section=industry%2Ftechnology-science",
+        "kind": "NEWS_ARTICLE",
+        "published_on": "2026-11-25",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      },
+      {
+        "id": "657166ad-8cc6-5e67-b0ca-54344158fdcf",
+        "publisher": "한국경제",
+        "title": "유출 규모 후속 보도",
+        "url": "https://www.hankyung.com/article/2026112505211",
+        "kind": "NEWS_ARTICLE",
+        "published_on": "2026-11-25",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      }
+    ],
+    "change_logs": [],
+    "legal_actions": [],
+    "official_check_url": null,
+    "is_published": false
+  },
+  {
+    "id": "6bb5763b-5b69-5f56-95e2-583b287535bf",
+    "parent_incident_id": null,
+    "company_name": "가비아",
+    "slug": "gabia-2026-09",
+    "category": "IT/플랫폼",
+    "incident_status": "CONFIRMED",
+    "investigation_status": "ONGOING",
+    "remedy_status": "UNKNOWN",
+    "review_status": "NEEDS_REVIEW",
+    "revision": 1,
+    "occurred_from": null,
+    "occurred_to": null,
+    "detected_on": "2026-09-21",
+    "first_reported_on": "2026-09-23",
+    "last_checked_at": "2026-12-07T14:13:00+09:00",
+    "estimated_scale": {
+      "count": 3110,
+      "unit": "PERSONS",
+      "approximate": false,
+      "as_of": "2026-10-02",
+      "source_ids": [
+        "07906d4c-46d4-59f3-9497-78d62560c318"
+      ]
+    },
+    "leaked_items": [
+      {
+        "name": "성명",
+        "certainty": "CONFIRMED",
+        "source_ids": [
+          "07906d4c-46d4-59f3-9497-78d62560c318"
+        ]
+      },
+      {
+        "name": "아이디",
+        "certainty": "CONFIRMED",
+        "source_ids": [
+          "07906d4c-46d4-59f3-9497-78d62560c318"
+        ]
+      },
+      {
+        "name": "이메일 주소",
+        "certainty": "CONFIRMED",
+        "source_ids": [
+          "07906d4c-46d4-59f3-9497-78d62560c318"
+        ]
+      },
+      {
+        "name": "휴대전화번호",
+        "certainty": "CONFIRMED",
+        "source_ids": [
+          "07906d4c-46d4-59f3-9497-78d62560c318"
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "field": "notification",
+        "value": "추가 확인 대상자에게 이메일로 개별 안내했다고 발표",
+        "certainty": "CONFIRMED",
+        "source_ids": [
+          "07906d4c-46d4-59f3-9497-78d62560c318"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "50a14e91-775b-506e-8b4f-9f3f6326dea6",
+        "publisher": "가비아",
+        "title": "최초 개인정보 유출 공지",
+        "url": "https://www.gabia.com/gabia_notice/view.php?page=1&seq_no=45503",
+        "kind": "COMPANY_NOTICE",
+        "published_on": "2026-09-23",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      },
+      {
+        "id": "07906d4c-46d4-59f3-9497-78d62560c318",
+        "publisher": "가비아",
+        "title": "10월 2일 유출 대상 추가 확인 공지",
+        "url": "https://www.gabia.com/gabia_notice/view.php?seq_no=45667",
+        "kind": "COMPANY_NOTICE",
+        "published_on": "2026-10-02",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      }
+    ],
+    "change_logs": [
+      {
+        "field": "estimated_scale",
+        "before": 2998,
+        "after": 3110,
+        "reason": "회사 10월 2일 공지: 112명 추가 확인",
+        "source_ids": [
+          "07906d4c-46d4-59f3-9497-78d62560c318"
+        ],
+        "changed_at": "2026-12-07T14:13:00+09:00"
+      }
+    ],
+    "legal_actions": [],
+    "official_check_url": null,
+    "is_published": false
+  },
+  {
+    "id": "eeefba1f-936e-58f5-895e-56135ce89cfc",
+    "parent_incident_id": null,
+    "company_name": "네이트",
+    "slug": "nate-2026-12",
+    "category": "IT/플랫폼",
+    "incident_status": "INVESTIGATING",
+    "investigation_status": "ONGOING",
+    "remedy_status": "UNKNOWN",
+    "review_status": "NEEDS_REVIEW",
+    "revision": 1,
+    "occurred_from": null,
+    "occurred_to": null,
+    "detected_on": null,
+    "first_reported_on": "2026-12-04",
+    "last_checked_at": "2026-12-07T14:13:00+09:00",
+    "estimated_scale": {
+      "count": null,
+      "unit": "UNKNOWN",
+      "approximate": false,
+      "as_of": null,
+      "source_ids": []
+    },
+    "leaked_items": [],
+    "claims": [
+      {
+        "field": "scope",
+        "value": "고객센터 이메일 상담 위탁업체 침해 정황; 실제 외부 유출 여부 확인 중이라는 보도",
+        "certainty": "REPORTED",
+        "source_ids": [
+          "81eefab1-4b6d-5504-b39f-76593a610260"
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "541cd4b4-a7d9-5c98-aa1c-aada22c820c1",
+        "publisher": "월요신문",
+        "title": "고객 이메일 유출 가능성 보도",
+        "url": "https://www.wolyo.co.kr/news/articleView.html?idxno=321584",
+        "kind": "NEWS_ARTICLE",
+        "published_on": "2026-12-04",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      },
+      {
+        "id": "81eefab1-4b6d-5504-b39f-76593a610260",
+        "publisher": "뉴스웨이",
+        "title": "외주 상담 시스템 침해 정황 보도",
+        "url": "https://www.newsway.co.kr/news/view?ud=2026120420305956363",
+        "kind": "NEWS_ARTICLE",
+        "published_on": "2026-12-04",
+        "retrieved_at": "2026-12-07T14:13:00+09:00"
+      }
+    ],
+    "change_logs": [],
+    "legal_actions": [],
+    "official_check_url": null,
+    "is_published": false
+  }
+]
