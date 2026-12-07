@@ -1389,8 +1389,19 @@ begin
   if not app_private.is_admin() then
     raise exception 'admin role with an MFA (aal2) session is required' using errcode = '42501';
   end if;
+  if not exists (select 1 from public.incident_revisions where id = p_revision_id) then
+    return null;
+  end if;
   return app_private.build_revision_json(p_revision_id)
-    || jsonb_build_object('blockers', to_jsonb(app_private.approval_blockers(p_revision_id)));
+    || jsonb_build_object(
+      'blockers', to_jsonb(app_private.approval_blockers(p_revision_id)),
+      'current_approved_revision_id', (
+        select i.approved_revision_id
+        from public.incidents i
+        join public.incident_revisions r on r.incident_id = i.id
+        where r.id = p_revision_id
+      )
+    );
 end;
 $$;
 

@@ -597,3 +597,21 @@ def test_collector_role_cannot_bypass_rls_or_be_assumed_by_the_api(db):
 )
 def test_anon_has_no_execute_on_privileged_functions(db, function):
     assert db.execute("select has_function_privilege('anon', %s, 'EXECUTE')", [function]).fetchone()[0] is False
+
+
+def test_admin_review_detail_includes_blockers_and_current_pointer(db):
+    gabia_r1 = revision_id(db, GABIA)
+    with acting(db, ADMIN):
+        detail = db.execute("select public.admin_get_revision(%s::uuid)", [revision_id(db, SAMSUNG)]).fetchone()[0]
+        missing = db.execute("select public.admin_get_revision(%s::uuid)", [uuid.uuid4()]).fetchone()[0]
+    assert "NO_OFFICIAL_SOURCE" in detail["blockers"]
+    assert detail["current_approved_revision_id"] is None and detail["review_status"] == "NEEDS_REVIEW"
+    assert len(detail["sources"]) == 3  # drafts show every source to the reviewer
+    assert missing is None
+
+    approve(db, gabia_r1)
+    r2 = submit(db, next_revision(GABIA, 2, last_checked_at="2026-12-08T09:00:00+09:00"))
+    with acting(db, ADMIN):
+        detail = db.execute("select public.admin_get_revision(%s::uuid)", [r2]).fetchone()[0]
+    assert detail["current_approved_revision_id"] == str(gabia_r1)
+    assert detail["blockers"] == []
