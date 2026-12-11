@@ -753,7 +753,7 @@ def build_one(p, st, sess_dir, used_titles, manifest):
         title = "%s #%d" % (base, n)
         n += 1
     used_titles.add(title)
-    fname = re.sub(r"\s+", "_", title)[:80] + ".md"
+    fname = re.sub(r"[^\w.\-]+", "_", title)[:80] + ".md"
     path = os.path.join(sess_dir, fname)
     write_text(path, session_markdown(s, turns, part, first_t, last_t))
     manifest.append({"session_id": s["id"], "title": title, "path": os.path.abspath(path),
