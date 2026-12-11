@@ -570,7 +570,7 @@ def session_markdown(s, turns, part_label, first_time, last_time):
 def file_ref(path):
     with open(path, "rb") as fh:
         h = hashlib.sha256(fh.read()).hexdigest()
-    return "sha256:%s:%s" % (h, os.path.abspath(path))
+    return "sha256:%s:%s" % (h, os.path.realpath(path))
 
 
 def write_text(path, text):

@@ -165,3 +165,5 @@ Final reply, one line: the last "need" value and how many list_events calls you 
 - `todo`가 "세션 목록이 없어요": 1을 이 세션에서 안 했거나 실패. 다시 부른다.
 - 같은 문서가 두 번 올라감: 6에서 하위 에이전트를 둘 이상 썼거나, 상태 파일 없이 다시 돌렸을 때. 중복 문서는 `trash_file`로 지우면 된다(제목 끝 `#2`).
 - 세션이 아주 길어 불러오기가 오래 걸리면, 그 세션만 따로 `--ids`로 나눠 보낸다.
+- 올리기에서 "can't be sent by reference from here": 파일 참조는 지금 세션의 작업 폴더나 scratchpad 안에 있는 파일만 된다. 세션 중에 작업 폴더가 바뀌면 scratchpad 경로도 바뀌니, `$W/out`을 새 scratchpad로 옮기고 그 자리에 링크를 걸고(`ln -s`) `build`를 다시 돌리거나 upload.json의 참조를 새 경로로 고친다.
+- 메모리 부족으로 스크립트가 죽으면: 하위 에이전트 수를 줄인다. 스크립트는 기본으로 페이지의 커서만 들고 있고, `build`는 세션 몇 개씩 나눠 읽는다.
