@@ -25,6 +25,7 @@ import hashlib
 import json
 import os
 import re
+import time
 
 STATE_FORMAT = "claude-session-archive/v1"
 KST = dt.timezone(dt.timedelta(hours=9))
@@ -54,7 +55,7 @@ def transcript_files(extra_roots):
     return sorted(out, key=os.path.getmtime)
 
 
-SAVED_RE = re.compile(r"saved to (/[^\s{]+?\.txt)")
+SAVED_RE = re.compile(r"saved to:?\s*(/[^\s{]+?\.txt)")
 
 
 def result_text(content):
@@ -561,10 +562,48 @@ def cmd_todo(args):
     st = load_state(args.work)
     plan = plan_for(h, st, args)
     need = [p for p in plan if p["status"] == "need"]
-    print(json.dumps({"selected": len(plan), "done": len(plan) - len(need), "need": len(need),
+    done = len(plan) - len(need)
+    if args.claim:
+        need = claim_sessions(args.work, args.claim, need, args.hold)
+    print(json.dumps({"selected": len(plan), "done": done, "need": len(need),
                       "pages_fetched": sum(len(p["pages"]) for p in plan)}, ensure_ascii=False))
     for p in need[: args.batch]:
         print(json.dumps(p["call"], ensure_ascii=False))
+
+
+CLAIM_TTL = 15 * 60
+
+
+def claim_sessions(work, tag, need, hold):
+    """Let several helpers share one queue without fetching the same session twice.
+
+    Each helper (tag) keeps up to `hold` unfinished sessions. Claims by other helpers
+    are respected until they go stale (CLAIM_TTL seconds without a refresh)."""
+    import fcntl
+    path = os.path.join(work, "claims.json")
+    with open(path + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                claims = json.load(fh)
+        except (OSError, ValueError):
+            claims = {}
+        now = time.time()
+        waiting = {p["s"]["id"] for p in need}
+        # forget finished sessions and stale claims
+        claims = {sid: c for sid, c in claims.items()
+                  if sid in waiting and (c["by"] == tag or now - c["at"] < CLAIM_TTL)}
+        mine = [p for p in need if claims.get(p["s"]["id"], {}).get("by") == tag]
+        for p in need:
+            if len(mine) >= hold:
+                break
+            if p["s"]["id"] not in claims:
+                mine.append(p)
+        for p in mine:
+            claims[p["s"]["id"]] = {"by": tag, "at": now}
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(claims, fh)
+    return mine
 
 
 def cmd_build(args):
@@ -766,6 +805,8 @@ def main():
     common(p)
     selection(p)
     p.add_argument("--batch", type=int, default=6)
+    p.add_argument("--claim", help="helper name: share one queue with other helpers (each keeps --hold sessions)")
+    p.add_argument("--hold", type=int, default=12)
     p.set_defaults(fn=cmd_todo)
     p = sub.add_parser("build")
     common(p)
