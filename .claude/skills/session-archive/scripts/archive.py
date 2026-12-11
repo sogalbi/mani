@@ -100,6 +100,10 @@ def harvest(extra_roots, names):
                     elif b.get("type") == "tool_result" and b.get("tool_use_id") in calls:
                         name, inp = calls.pop(b["tool_use_id"])
                         if b.get("is_error"):
+                            text = result_text(b.get("content"))
+                            if name == EVENTS_TOOL and "non-retryable" in text:
+                                order += 1
+                                yield order, name, inp, "\x00DENIED " + text
                             continue
                         order += 1
                         yield order, name, inp, result_text(b.get("content"))
@@ -124,6 +128,7 @@ class Harvest:
         self.pages = {}         # (sid, mode, cursor) -> page
         self.creates = []       # dicts: title, id, url, parent
         self.state_reads = []   # parsed state dicts read from Drive
+        self.blocked = {}       # sid -> reason; the service refuses to show it (e.g. trusted device only)
         names = {EVENTS_TOOL, SESSIONS_TOOL, DRIVE_CREATE, *DRIVE_READ}
         for order, name, inp, text in harvest(extra_roots, names):
             if name == SESSIONS_TOOL:
@@ -132,8 +137,12 @@ class Harvest:
                     if isinstance(s, dict) and s.get("id"):
                         self.sessions[s["id"]] = s
             elif name == EVENTS_TOOL:
-                p = ccr_payload(text)
                 sid = inp.get("session_id")
+                if text.startswith("\x00DENIED"):
+                    if sid:
+                        self.blocked[sid] = text[8:].strip()[:200]
+                    continue
+                p = ccr_payload(text)
                 if p is None or not sid:
                     continue
                 p.setdefault("data", [])
@@ -286,6 +295,8 @@ def plan_for(h, st, args):
         prev = st["sessions"].get(s["id"])
         after = None if (args.all_again or not prev) else prev.get("cursor")
         status, pages, call, newest = chain(h, s["id"], after)
+        if status == "need" and s["id"] in h.blocked:
+            status = "blocked"   # never retried; reported by build
         plan.append({"s": s, "status": status, "pages": pages, "call": call, "after": after, "newest": newest})
     return plan
 
@@ -612,9 +623,12 @@ def cmd_build(args):
     sess_dir = os.path.join(out_dir(args.work), "sessions")
     os.makedirs(sess_dir, exist_ok=True)
     used_titles = {d["title"] for rec in st["sessions"].values() for d in rec.get("docs", [])}
-    manifest, not_done, no_change = [], [], 0
+    manifest, not_done, no_change, blocked = [], [], 0, []
     for p in plan_for(h, st, args):
         s = p["s"]
+        if p["status"] == "blocked":
+            blocked.append(s.get("title") or s["id"])
+            continue
         if p["status"] != "done":
             not_done.append(s["id"])
             continue
@@ -653,6 +667,7 @@ def cmd_build(args):
     write_text(os.path.join(out_dir(args.work), "upload.json"), json.dumps(manifest, ensure_ascii=False, indent=1))
     save_state(args.work, st)
     print(json.dumps({"written": len(manifest), "not_complete": len(not_done), "no_new_talk": no_change,
+                      "blocked": blocked,
                       "manifest": os.path.join(out_dir(args.work), "upload.json")}, ensure_ascii=False))
     if not_done:
         print("아직 다 못 불러온 세션: " + ",".join(not_done[:30]))
