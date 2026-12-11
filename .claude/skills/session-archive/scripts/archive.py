@@ -695,6 +695,9 @@ def cmd_build(args):
         s = p["s"]
         if p["status"] == "blocked":
             blocked.append(s.get("title") or s["id"])
+        elif p["status"] == "need" and getattr(args, "partial", False) and args.ids and p["pages"]:
+            p["partial"] = p["call"].get("before_id")   # where older history would continue
+            ready.append(p)
         elif p["status"] != "done":
             not_done.append(s["id"])
         else:
@@ -717,7 +720,7 @@ def cmd_build(args):
             p["status"], p["pages"], _, _ = chain(hc, p["s"]["id"], p["after"])
         del hc
         for p in part_plan:
-            if p["status"] == "done":
+            if p["status"] == "done" or (p.get("partial") and p["pages"]):
                 build_one(p, st, sess_dir, used_titles, manifest)
             else:
                 not_done.append(p["s"]["id"])
@@ -747,6 +750,8 @@ def build_one(p, st, sess_dir, used_titles, manifest):
     last_t = max(times) if times else to_kst(s.get("updated_at"))
     day = (to_kst(s.get("created_at")) or first_t or dt.datetime.now(KST)).strftime("%Y-%m-%d")
     part = ("(이어서 %s~)" % first_t.strftime("%m-%d")) if p["after"] and first_t else ""
+    if p.get("partial") and first_t:
+        part = "(일부: %s~)" % first_t.strftime("%m-%d")
     title = "%s %s%s" % (day, safe_name(s.get("title")), (" " + part) if part else "")
     base, n = title, 2
     while title in used_titles:
@@ -759,7 +764,7 @@ def build_one(p, st, sess_dir, used_titles, manifest):
     manifest.append({"session_id": s["id"], "title": title, "path": os.path.abspath(path),
                      "ref": file_ref(path), "cursor": p["newest"], "updated_at": s.get("updated_at"),
                      "first": fmt_time(first_t), "last": fmt_time(last_t), "turns": len(turns),
-                     "part": bool(part)})
+                     "part": bool(part), "partial_before": p.get("partial")})
     # material for the idea map
     mine = [t for t in turns if t["who"] == "나"]
     pick = mine[:4] + (mine[-2:] if len(mine) > 6 else mine[4:6])
@@ -804,6 +809,8 @@ def cmd_ids(args):
         if c["id"] not in [d["id"] for d in rec["docs"]]:
             rec["docs"].append({"id": c["id"], "title": m["title"], "first": m["first"], "last": m["last"]})
         rec.update(updated_at=m["updated_at"], cursor=m["cursor"])
+        if m.get("partial_before"):
+            rec["older_before_id"] = m["partial_before"]   # older events not archived yet
         recorded += 1
     save_state(args.work, st)
     print(json.dumps({"recorded": recorded, "missing": len(missing), "missing_titles": missing[:10]}, ensure_ascii=False))
@@ -921,6 +928,8 @@ def main():
     p = sub.add_parser("build")
     common(p)
     selection(p)
+    p.add_argument("--partial", action="store_true",
+                   help="with --ids: archive what was fetched of unfinished sessions (newest part only)")
     p.set_defaults(fn=cmd_build)
     p = sub.add_parser("refs")
     common(p)
