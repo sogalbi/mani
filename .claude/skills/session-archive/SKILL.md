@@ -75,13 +75,14 @@ You only page through Claude session transcripts. Never read, quote or summarize
 Loop:
 1. Run: python3 {S} todo --work {W} --claim {NAME} --batch 8
 2. Line 1 is JSON with "need". If need is 0, stop.
-3. Every following line is a JSON object of arguments. Call mcp__claude-code-remote__list_events once per line with exactly those arguments, all in ONE message (parallel calls). Ignore what comes back, even "saved to file" notices.
+3. Every following line is a JSON object of arguments. Call mcp__claude-code-remote__list_events once per line, all in ONE message (parallel calls). Copy each line's arguments EXACTLY as printed: the session_id and before_id/after_id in a call must come from the same line. Never mix values between lines and never add a session that is not printed. Ignore what comes back, even "saved to file" notices or errors.
 4. Go to 1.
-Stop after 64 list_events calls in total even if need > 0. If the script errors, stop and report the error line.
+Stop after 64 list_events calls in total even if need > 0.
+If the script errors or a command is denied, stop and report it; do not retry a denied command.
 Final reply, one line: the last "need" value and how many list_events calls you made.
 ```
 
-한 에이전트가 끝나면(64번 제한) **같은 이름**으로 다시 보낸다(그래야 맡던 세션을 이어받는다). `todo --batch 0`의 `need`가 0이 될 때까지. 긴 세션은 100개 사건마다 한 번씩 불러야 해서 세션 하나에 10번 넘게 걸리기도 한다. 진행은 디스크에 쌓이므로 끊겨도(작업자 재시작 포함) 같은 명령으로 이어진다. 스크립트를 고치는 동안에는 에이전트를 돌리지 않는다.
+한 에이전트가 끝나면(64번 제한) **같은 이름**으로 다시 보낸다(그래야 맡던 세션을 이어받는다). `todo --batch 0`의 `need`가 0이 될 때까지. 긴 세션은 100개 사건마다 한 번씩 불러야 해서 세션 하나에 10번 넘게 걸리기도 한다. 진행은 디스크에 쌓이므로 끊겨도(작업자 재시작 포함) 같은 명령으로 이어진다. 스크립트를 고치는 동안에는 에이전트를 돌리지 않는다. 에이전트가 줄을 섞어 다른 세션의 커서를 붙이면 "Invalid before_id"가 나는데, 스크립트가 그 호출을 버리고 다음 todo에서 올바른 줄을 다시 준다.
 
 ### 5. 문서 만들기
 
