@@ -121,9 +121,15 @@ def ccr_payload(text):
     if i < 0:
         return None
     j = text.rfind("</other-session")
-    blob = text[i:j] if j > i else text[i:]
+    blob = (text[i:j] if j > i else text[i:]).strip()
     try:
-        return json.loads(blob.strip()).get("ccr")
+        return json.loads(blob).get("ccr")
+    except ValueError:
+        pass
+    # The wrapper indents every line by 4 spaces; a raw line break inside a string
+    # value then splits the JSON. Undo the indent and allow control characters.
+    try:
+        return json.loads(blob.replace("\n    ", "\n"), strict=False).get("ccr")
     except ValueError:
         return None
 
