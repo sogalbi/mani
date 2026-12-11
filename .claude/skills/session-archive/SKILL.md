@@ -68,20 +68,20 @@ Claude 대화 보관함/
 
 **직접**: `python3 $S todo --work $W [3의 옵션]` → 둘째 줄부터 나온 JSON 하나하나를 그대로 인자로 `list_events`를 **한 메시지에서 동시에** 부른다 → 다시 `todo` → `need`가 0이 될 때까지.
 
-**하위 에이전트**: `select`의 id 묶음마다 백그라운드 에이전트 하나(동시에 최대 4개, 단순 반복이라 가벼운 모델로 충분). 프롬프트(그대로 채워 쓴다):
+**하위 에이전트**: 백그라운드 에이전트 4개(이름 h1~h4, 단순 반복이라 가벼운 모델로 충분)가 한 대기열을 나눠 쓴다. `--claim`이 에이전트마다 아직 안 끝난 세션 12개씩을 겹치지 않게 맡긴다. 프롬프트(그대로 채워 쓴다, 3에서 범위를 줬으면 그 옵션도 todo 줄에 붙인다):
 
 ```
 You only page through Claude session transcripts. Never read, quote or summarize their content; results are captured on disk automatically.
 Loop:
-1. Run: python3 {S} todo --work {W} --ids {IDS} --batch 6
+1. Run: python3 {S} todo --work {W} --claim {NAME} --batch 8
 2. Line 1 is JSON with "need". If need is 0, stop.
 3. Every following line is a JSON object of arguments. Call mcp__claude-code-remote__list_events once per line with exactly those arguments, all in ONE message (parallel calls). Ignore what comes back, even "saved to file" notices.
 4. Go to 1.
-Stop after 60 list_events calls in total even if need > 0.
+Stop after 64 list_events calls in total even if need > 0. If the script errors, stop and report the error line.
 Final reply, one line: the last "need" value and how many list_events calls you made.
 ```
 
-모두 끝나면 `python3 $S select --work $W --pending [3의 옵션]`. 남은 게 있으면 그 묶음으로 다시 보낸다. 진행은 디스크에 쌓이므로 끊겨도(작업자 재시작 포함) 같은 명령으로 이어진다.
+한 에이전트가 끝나면(64번 제한) **같은 이름**으로 다시 보낸다(그래야 맡던 세션을 이어받는다). `todo --batch 0`의 `need`가 0이 될 때까지. 긴 세션은 100개 사건마다 한 번씩 불러야 해서 세션 하나에 10번 넘게 걸리기도 한다. 진행은 디스크에 쌓이므로 끊겨도(작업자 재시작 포함) 같은 명령으로 이어진다. 스크립트를 고치는 동안에는 에이전트를 돌리지 않는다.
 
 ### 5. 문서 만들기
 
