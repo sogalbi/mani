@@ -104,9 +104,15 @@ def harvest(extra_roots, names):
                             if name == EVENTS_TOOL and "non-retryable" in text:
                                 order += 1
                                 yield order, name, inp, "\x00DENIED " + text
+                            elif name == EVENTS_TOOL and INVALID_CURSOR_RE.search(text):
+                                order += 1
+                                yield order, name, inp, "\x00INVALID " + text
                             continue
                         order += 1
                         yield order, name, inp, result_text(b.get("content"))
+
+
+INVALID_CURSOR_RE = re.compile(r"Invalid (?:before|after)_id")
 
 
 def ccr_payload(text):
@@ -129,6 +135,7 @@ class Harvest:
         self.creates = []       # dicts: title, id, url, parent
         self.state_reads = []   # parsed state dicts read from Drive
         self.blocked = {}       # sid -> reason; the service refuses to show it (e.g. trusted device only)
+        self.dead_ends = set()  # (sid, mode, cursor) the service rejects as an invalid cursor
         names = {EVENTS_TOOL, SESSIONS_TOOL, DRIVE_CREATE, *DRIVE_READ}
         for order, name, inp, text in harvest(extra_roots, names):
             if name == SESSIONS_TOOL:
@@ -141,6 +148,12 @@ class Harvest:
                 if text.startswith("\x00DENIED"):
                     if sid:
                         self.blocked[sid] = text[8:].strip()[:200]
+                    continue
+                if text.startswith("\x00INVALID"):
+                    if sid and inp.get("before_id"):
+                        self.dead_ends.add((sid, "before", inp["before_id"]))
+                    elif sid and inp.get("after_id"):
+                        self.dead_ends.add((sid, "after", inp["after_id"]))
                     continue
                 p = ccr_payload(text)
                 if p is None or not sid:
@@ -224,14 +237,24 @@ def save_state(work, st):
 # which sessions, and which list_events call comes next
 # --------------------------------------------------------------------------
 
-def current_session_id():
+ME_FILE = "current_session.txt"
+
+
+def current_session_id(work=None):
+    """This session's id. Sub-agent shells may lack the env var, so init saves it in the work dir."""
     sid = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or ""
+    if not sid and work:
+        try:
+            with open(os.path.join(work, ME_FILE), encoding="utf-8") as fh:
+                sid = fh.read().strip()
+        except OSError:
+            pass
     return re.sub(r"^cse_", "session_", sid)
 
 
 def select_sessions(h, st, args):
     rows = list(h.sessions.values())
-    me = current_session_id()
+    me = current_session_id(args.work)
     rows = [s for s in rows if s["id"] != me or args.include_current]
     if args.ids:
         want = set(x.strip() for x in args.ids.split(",") if x.strip())
@@ -272,6 +295,8 @@ def chain(h, sid, after=None):
             if not cur.get("has_more") or not cur.get("last_id"):
                 return "done", pages, None, newest
             nxt = h.pages.get((sid, "after", cur["last_id"]))
+            if nxt is None and (sid, "after", cur["last_id"]) in h.dead_ends:
+                return "done", pages, None, newest
             if nxt is None:
                 return "need", pages, dict(base, after_id=cur["last_id"]), newest
             cur = nxt
@@ -284,6 +309,8 @@ def chain(h, sid, after=None):
         if not cur.get("has_more") or not cur.get("first_id"):
             return "done", pages, None, newest
         nxt = h.pages.get((sid, "before", cur["first_id"]))
+        if nxt is None and (sid, "before", cur["first_id"]) in h.dead_ends:
+            return "done", pages, None, newest   # older history not reachable; keep what we have
         if nxt is None:
             return "need", pages, dict(base, before_id=cur["first_id"]), newest
         cur = nxt
@@ -549,6 +576,9 @@ def cmd_init(args):
     if args.sessions_folder_id:
         st["sessions_folder_id"] = args.sessions_folder_id
     save_state(args.work, st)
+    me = current_session_id()
+    if me:
+        write_text(os.path.join(args.work, ME_FILE), me)
     print(json.dumps({"state_from": source, "archived_sessions": len(st["sessions"]),
                       "sessions_listed": len(h.sessions), "folder_id": st["folder_id"],
                       "sessions_folder_id": st["sessions_folder_id"]}, ensure_ascii=False))
