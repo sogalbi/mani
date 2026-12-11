@@ -72,8 +72,14 @@ def result_text(content):
     return text
 
 
-def harvest(extra_roots, names):
-    """Yield (order, tool_name, input, result_text) for finished tool calls."""
+TOOL_USE_ID_RE = re.compile(r'"tool_use_id":\s*"([^"]+)"')
+
+
+def harvest(extra_roots, names, want=None):
+    """Yield (order, tool_name, input, result_text) for finished tool calls.
+
+    `want(name, input)` can drop calls early, so their (often huge) results are
+    never parsed."""
     calls, order = {}, 0
     for f in transcript_files(extra_roots):
         try:
@@ -84,6 +90,10 @@ def harvest(extra_roots, names):
             for line in fh:
                 if '"tool_' not in line:
                     continue
+                if '"tool_use"' not in line:
+                    ids = TOOL_USE_ID_RE.findall(line[:4000]) or TOOL_USE_ID_RE.findall(line)
+                    if not any(i in calls for i in ids):
+                        continue
                 try:
                     o = json.loads(line)
                 except ValueError:
@@ -96,7 +106,8 @@ def harvest(extra_roots, names):
                     if not isinstance(b, dict):
                         continue
                     if b.get("type") == "tool_use" and b.get("name") in names:
-                        calls[b.get("id")] = (b.get("name"), b.get("input") or {})
+                        if want is None or want(b.get("name"), b.get("input") or {}):
+                            calls[b.get("id")] = (b.get("name"), b.get("input") or {})
                     elif b.get("type") == "tool_result" and b.get("tool_use_id") in calls:
                         name, inp = calls.pop(b["tool_use_id"])
                         if b.get("is_error"):
@@ -135,15 +146,26 @@ def ccr_payload(text):
 
 
 class Harvest:
-    def __init__(self, extra_roots=None):
+    """What this machine's transcripts hold.
+
+    By default event pages keep only their cursors (first_id, last_id, has_more),
+    which is enough to plan fetching. keep_data=True keeps the events too; pass
+    only_sids then, or memory runs out on big archives."""
+
+    def __init__(self, extra_roots=None, keep_data=False, only_sids=None):
         self.sessions = {}      # id -> session record (latest seen)
         self.pages = {}         # (sid, mode, cursor) -> page
         self.creates = []       # dicts: title, id, url, parent
         self.state_reads = []   # parsed state dicts read from Drive
         self.blocked = {}       # sid -> reason; the service refuses to show it (e.g. trusted device only)
         self.dead_ends = set()  # (sid, mode, cursor) the service rejects as an invalid cursor
-        names = {EVENTS_TOOL, SESSIONS_TOOL, DRIVE_CREATE, *DRIVE_READ}
-        for order, name, inp, text in harvest(extra_roots, names):
+        if only_sids is not None:
+            names = {EVENTS_TOOL}
+            want = lambda name, inp: inp.get("session_id") in only_sids
+        else:
+            names = {EVENTS_TOOL, SESSIONS_TOOL, DRIVE_CREATE, *DRIVE_READ}
+            want = None
+        for order, name, inp, text in harvest(extra_roots, names, want):
             if name == SESSIONS_TOOL:
                 p = ccr_payload(text)
                 for s in (p or {}).get("data", []):
@@ -172,6 +194,10 @@ class Harvest:
                 else:
                     key = (sid, "start", None)
                 p["_order"] = order
+                if not keep_data:
+                    first = p["data"][0].get("created_at", "") if p["data"] else ""
+                    p = {k: p.get(k) for k in ("first_id", "last_id", "has_more", "_order")}
+                    p["data"], p["_first_at"] = [], first
                 self.pages[key] = p  # a later fetch of the same cursor wins
             elif name == DRIVE_CREATE:
                 try:
@@ -653,53 +679,50 @@ def claim_sessions(work, tag, need, hold):
     return mine
 
 
+BUILD_CHUNK = 25     # sessions per pass
+BUILD_PAGES = 120    # event pages per pass
+
+
 def cmd_build(args):
     h = Harvest(args.extra_root)
     st = load_state(args.work)
     sess_dir = os.path.join(out_dir(args.work), "sessions")
     os.makedirs(sess_dir, exist_ok=True)
     used_titles = {d["title"] for rec in st["sessions"].values() for d in rec.get("docs", [])}
-    manifest, not_done, no_change, blocked = [], [], 0, []
-    for p in plan_for(h, st, args):
+    manifest, not_done, blocked = [], [], []
+    plan, ready = plan_for(h, st, args), []
+    for p in plan:
         s = p["s"]
         if p["status"] == "blocked":
             blocked.append(s.get("title") or s["id"])
-            continue
-        if p["status"] != "done":
+        elif p["status"] != "done":
             not_done.append(s["id"])
-            continue
-        turns = dialogue(p["pages"])
-        if not turns:
-            # nothing said (failed start, empty or tool-only run): remember it so it is not
-            # fetched again, but make no document
-            rec = st["sessions"].setdefault(s["id"], {"docs": []})
-            rec.update(updated_at=s.get("updated_at"), cursor=p["newest"] or rec.get("cursor"))
-            no_change += 1
-            continue
-        times = [t["time"] for t in turns if t["time"]]
-        first_t = min(times) if times else to_kst(s.get("created_at"))
-        last_t = max(times) if times else to_kst(s.get("updated_at"))
-        day = (to_kst(s.get("created_at")) or first_t or dt.datetime.now(KST)).strftime("%Y-%m-%d")
-        part = ("(이어서 %s~)" % first_t.strftime("%m-%d")) if p["after"] and first_t else ""
-        title = "%s %s%s" % (day, safe_name(s.get("title")), (" " + part) if part else "")
-        base, n = title, 2
-        while title in used_titles:
-            title = "%s #%d" % (base, n)
-            n += 1
-        used_titles.add(title)
-        fname = re.sub(r"\s+", "_", title)[:80] + ".md"
-        path = os.path.join(sess_dir, fname)
-        write_text(path, session_markdown(s, turns, part, first_t, last_t))
-        manifest.append({"session_id": s["id"], "title": title, "path": os.path.abspath(path),
-                         "ref": file_ref(path), "cursor": p["newest"], "updated_at": s.get("updated_at"),
-                         "first": fmt_time(first_t), "last": fmt_time(last_t), "turns": len(turns),
-                         "part": bool(part)})
-        # material for the idea map
-        mine = [t for t in turns if t["who"] == "나"]
-        pick = mine[:4] + (mine[-2:] if len(mine) > 6 else mine[4:6])
-        last_claude = next((t["text"] for t in reversed(turns) if t["who"] == "Claude" and t["text"]), "")
-        manifest[-1]["digest"] = {"mine": [one_line(t["text"], 110) for t in pick],
-                                  "last": one_line(last_claude, 220)}
+        else:
+            ready.append(p)
+    del h
+    # load the events of a few sessions at a time (by page count) to keep memory low
+    groups, cur, size = [], [], 0
+    for p in ready:
+        n = len(p["pages"])
+        if cur and (size + n > BUILD_PAGES or len(cur) >= BUILD_CHUNK):
+            groups.append(cur)
+            cur, size = [], 0
+        cur.append(p)
+        size += n
+    if cur:
+        groups.append(cur)
+    for part_plan in groups:
+        hc = Harvest(args.extra_root, keep_data=True, only_sids={p["s"]["id"] for p in part_plan})
+        for p in part_plan:
+            p["status"], p["pages"], _, _ = chain(hc, p["s"]["id"], p["after"])
+        del hc
+        for p in part_plan:
+            if p["status"] == "done":
+                build_one(p, st, sess_dir, used_titles, manifest)
+            else:
+                not_done.append(p["s"]["id"])
+            p["pages"] = None
+    no_change = sum(1 for p in ready if p.get("empty"))
     write_text(os.path.join(out_dir(args.work), "upload.json"), json.dumps(manifest, ensure_ascii=False, indent=1))
     save_state(args.work, st)
     print(json.dumps({"written": len(manifest), "not_complete": len(not_done), "no_new_talk": no_change,
@@ -707,6 +730,42 @@ def cmd_build(args):
                       "manifest": os.path.join(out_dir(args.work), "upload.json")}, ensure_ascii=False))
     if not_done:
         print("아직 다 못 불러온 세션: " + ",".join(not_done[:30]))
+
+
+def build_one(p, st, sess_dir, used_titles, manifest):
+    s = p["s"]
+    turns = dialogue(p["pages"])
+    if not turns:
+        # nothing said (failed start, empty or tool-only run): remember it so it is not
+        # fetched again, but make no document
+        rec = st["sessions"].setdefault(s["id"], {"docs": []})
+        rec.update(updated_at=s.get("updated_at"), cursor=p["newest"] or rec.get("cursor"))
+        p["empty"] = True
+        return
+    times = [t["time"] for t in turns if t["time"]]
+    first_t = min(times) if times else to_kst(s.get("created_at"))
+    last_t = max(times) if times else to_kst(s.get("updated_at"))
+    day = (to_kst(s.get("created_at")) or first_t or dt.datetime.now(KST)).strftime("%Y-%m-%d")
+    part = ("(이어서 %s~)" % first_t.strftime("%m-%d")) if p["after"] and first_t else ""
+    title = "%s %s%s" % (day, safe_name(s.get("title")), (" " + part) if part else "")
+    base, n = title, 2
+    while title in used_titles:
+        title = "%s #%d" % (base, n)
+        n += 1
+    used_titles.add(title)
+    fname = re.sub(r"\s+", "_", title)[:80] + ".md"
+    path = os.path.join(sess_dir, fname)
+    write_text(path, session_markdown(s, turns, part, first_t, last_t))
+    manifest.append({"session_id": s["id"], "title": title, "path": os.path.abspath(path),
+                     "ref": file_ref(path), "cursor": p["newest"], "updated_at": s.get("updated_at"),
+                     "first": fmt_time(first_t), "last": fmt_time(last_t), "turns": len(turns),
+                     "part": bool(part)})
+    # material for the idea map
+    mine = [t for t in turns if t["who"] == "나"]
+    pick = mine[:4] + (mine[-2:] if len(mine) > 6 else mine[4:6])
+    last_claude = next((t["text"] for t in reversed(turns) if t["who"] == "Claude" and t["text"]), "")
+    manifest[-1]["digest"] = {"mine": [one_line(t["text"], 110) for t in pick],
+                              "last": one_line(last_claude, 220)}
 
 
 def uploaded_titles(h, st):
