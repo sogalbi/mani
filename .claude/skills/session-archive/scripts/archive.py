@@ -580,7 +580,9 @@ def cmd_build(args):
             not_done.append(s["id"])
             continue
         turns = dialogue(p["pages"])
-        if p["after"] and not turns:
+        if not turns:
+            # nothing said (failed start, empty or tool-only run): remember it so it is not
+            # fetched again, but make no document
             rec = st["sessions"].setdefault(s["id"], {"docs": []})
             rec.update(updated_at=s.get("updated_at"), cursor=p["newest"] or rec.get("cursor"))
             no_change += 1
